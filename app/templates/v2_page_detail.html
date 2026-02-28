@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page Analysis — {{ page.url }} | UXLens V2</title>
+    <meta name="description" content="ML-generated UX analysis for a single crawled page." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body class="result-page">
+
+    <div class="bg-grid" aria-hidden="true"></div>
+    <div class="orb orb-1" aria-hidden="true"></div>
+    <div class="orb orb-2" aria-hidden="true"></div>
+
+    <header class="site-header">
+        <a href="/v2/result/{{ job_id }}" class="logo" style="text-decoration:none;">
+            <span class="logo-icon" aria-hidden="true">⬡</span>
+            <span class="logo-text">UX<span class="logo-accent">Lens</span> V2</span>
+        </a>
+        <nav class="header-nav">
+            <a href="/v2/result/{{ job_id }}" class="back-link">← Back to Dashboard</a>
+            <span class="nav-badge">Page Detail View</span>
+        </nav>
+    </header>
+
+    <main class="result-main">
+        <!-- Page meta -->
+        <div class="result-meta">
+            <div class="result-url-row">
+                <span class="result-url-label">Analysed URL</span>
+                <a href="{{ page.url }}" target="_blank" rel="noopener" class="result-url-link">{{ page.url }}</a>
+            </div>
+            <div class="result-page-title" style="color:#94a3b8; margin-top: 6px;">Depth: {{ page.depth }}</div>
+        </div>
+
+        <!-- Severity banner -->
+        <div class="severity-banner sev-{{ severity_class }}" id="severity-banner" role="status">
+            <div class="sev-icon" aria-hidden="true">
+                {% if severity_class == 'high' %}🔴{% elif severity_class == 'medium' %}🟡{% else %}🟢{% endif %}
+            </div>
+            <div class="sev-info">
+                <span class="sev-label-text">Severity Level</span>
+                <span class="sev-value">{{ severity_label }}</span>
+            </div>
+            <div class="sev-index">
+                <span class="sev-index-label">Index</span>
+                <span class="sev-index-val">{{ "%.4f"|format(page.metrics.severity | default(0)) }}</span>
+            </div>
+        </div>
+
+        <!-- Main grid -->
+        <div class="result-grid">
+
+            <!-- Screenshot -->
+            <section class="card screenshot-card" aria-label="Page Screenshot">
+                <h2 class="card-title">📸 Page Screenshot</h2>
+                {% if page.assets.screenshot_url %}
+                <div class="screenshot-wrapper">
+                    <img id="page-screenshot" src="{{ page.assets.screenshot_url }}" alt="Screenshot of {{ page.url }}"
+                        class="screenshot-img" loading="lazy" />
+                    <div class="screenshot-overlay">
+                        <a href="{{ page.assets.screenshot_url }}" target="_blank" id="link-fullscreen-screenshot"
+                            class="view-full-btn">View Fullscreen ↗</a>
+                    </div>
+                </div>
+                {% else %}
+                <p class="no-screenshot">Screenshot unavailable.</p>
+                {% endif %}
+            </section>
+
+            <!-- Metrics -->
+            <section class="card metrics-card" aria-label="ML Metrics">
+                <h2 class="card-title">📊 ML Metrics</h2>
+
+                <div class="metric-item" id="metric-prob-issue">
+                    <div class="metric-head">
+                        <span class="metric-name">Issue Probability</span>
+                        <span
+                            class="metric-val {% if page.metrics.prob_issue > 0.6 %}val-danger{% elif page.metrics.prob_issue > 0.35 %}val-warn{% else %}val-ok{% endif %}">
+                            {{ "%.1f"|format(page.metrics.prob_issue * 100) }}%
+                        </span>
+                    </div>
+                    <div class="metric-bar-track">
+                        <div class="metric-bar-fill {% if page.metrics.prob_issue > 0.6 %}fill-danger{% elif page.metrics.prob_issue > 0.35 %}fill-warn{% else %}fill-ok{% endif %}"
+                            style="--pct: {{ (page.metrics.prob_issue * 100)|round|int }}%"></div>
+                    </div>
+                    <p class="metric-desc">CNN softmax confidence that the page has usability issues (higher = worse).
+                    </p>
+                </div>
+
+                <div class="metric-item" id="metric-usability-score">
+                    <div class="metric-head">
+                        <span class="metric-name">Usability Score</span>
+                        <span
+                            class="metric-val {% if page.metrics.usability_score > 0.6 %}val-ok{% elif page.metrics.usability_score > 0.3 %}val-warn{% else %}val-danger{% endif %}">
+                            {{ "%.4f"|format(page.metrics.usability_score) }}
+                        </span>
+                    </div>
+                    <div class="metric-bar-track">
+                        <div class="metric-bar-fill {% if page.metrics.usability_score > 0.6 %}fill-ok{% elif page.metrics.usability_score > 0.3 %}fill-warn{% else %}fill-danger{% endif %}"
+                            style="--pct: {{ [[(((page.metrics.usability_score | default(0)) * 100)|round|int), 100]|min, 0]|max }}%">
+                        </div>
+                    </div>
+                    <p class="metric-desc">XGBoost DOM-based usability prediction (higher = better).</p>
+                </div>
+
+                <div class="metric-item" id="metric-severity">
+                    <div class="metric-head">
+                        <span class="metric-name">Severity Index</span>
+                        <span class="metric-val sev-{{ severity_class }}">{{ "%.4f"|format(page.metrics.severity |
+                            default(0)) }}</span>
+                    </div>
+                    <p class="metric-desc">Fused severity score (issue probability × inverse usability). Higher = more
+                        urgent.</p>
+                </div>
+
+                <!-- DOM stats -->
+                {% if dom %}
+                <div class="dom-stats">
+                    <h3 class="dom-stats-title">DOM Snapshot</h3>
+                    <div class="dom-stat-grid">
+                        <div class="dom-stat"><span>Interactive Elements</span><strong>{{ dom.interactive_count
+                                }}</strong></div>
+                        <div class="dom-stat"><span>Images</span><strong>{{ dom.images_count }}</strong></div>
+                        <div class="dom-stat"><span>Images Missing Alt</span><strong
+                                class="{% if dom.imagesWithoutAlt > 0 %}stat-warn{% endif %}">{{ dom.imagesWithoutAlt
+                                }}</strong></div>
+                        <div class="dom-stat"><span>Links Without Text</span><strong
+                                class="{% if dom.accessibility.linksWithoutText > 0 %}stat-warn{% endif %}">{{
+                                dom.accessibility.linksWithoutText }}</strong></div>
+                        <div class="dom-stat"><span>Word Count</span><strong>{{ dom.textDensity.wordCount }}</strong>
+                        </div>
+                        <div class="dom-stat"><span>Total Elements</span><strong>{{ dom.layout.totalElements }}</strong>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+            </section>
+
+            <!-- Recommendations -->
+            <section class="card recs-card" aria-label="Recommendations">
+                <h2 class="card-title">🛠 Prioritised Recommendations</h2>
+
+                {% if recommendations %}
+                <ol class="recs-list" id="recs-list">
+                    {% for rec in recommendations %}
+                    <li class="rec-item priority-{{ rec.priority }}" id="rec-item-{{ loop.index }}">
+                        <div class="rec-header">
+                            <span class="rec-priority-badge p{{ rec.priority }}">
+                                {% if rec.priority == 1 %}🔴 Critical{% elif rec.priority == 2 %}🟡 Important{% else
+                                %}🟢 Minor{% endif %}
+                            </span>
+                            <span class="rec-type">{{ rec.issue_type }}</span>
+                        </div>
+                        <div class="rec-fix">
+                            <span class="rec-fix-label">Fix</span>
+                            <p>{{ rec.fix }}</p>
+                        </div>
+                        <div class="rec-explanation">
+                            <span class="rec-exp-label">Why it matters</span>
+                            <p>{{ rec.explanation }}</p>
+                        </div>
+                    </li>
+                    {% endfor %}
+                </ol>
+                {% else %}
+                <p class="no-recs">No recommendations generated.</p>
+                {% endif %}
+            </section>
+
+        </div><!-- /result-grid -->
+    </main>
+
+    <footer class="site-footer">
+        <span>UXLens V2 &copy; 2026 &mdash; BTP Research Project</span>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.metric-bar-fill').forEach(bar => {
+                const pct = bar.style.getPropertyValue('--pct');
+                bar.style.width = '0%';
+                setTimeout(() => { bar.style.width = pct; }, 200);
+            });
+
+            document.querySelectorAll('.rec-item').forEach((item, i) => {
+                item.style.opacity = '0';
+                item.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    item.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+                    item.style.opacity = '1';
+                    item.style.transform = 'translateY(0)';
+                }, 300 + i * 100);
+            });
+        });
+    </script>
+</body>
+
+</html>

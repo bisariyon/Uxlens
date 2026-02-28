@@ -1,11 +1,13 @@
 ---
-title: Uxlens
-emoji: 💻
-colorFrom: yellow
-colorTo: red
+title: UXLens
+emoji: 🔍
+colorFrom: indigo
+colorTo: purple
 sdk: docker
+app_port: 7860
 pinned: false
-license: mit
 ---
 
-Check out the configuration reference at https://huggingface.co/docs/hub/spaces-config-reference
+# UXLens — ML-Powered UX Evaluation System
+
+Analyze any website's usability using CNN + XGBoost + LLM recommendations.

@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>V2 Results — {{ job.base_url }} | UX Lens</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/static/styles.css" />
+    <style>
+        /* ─── V2 Layout ───────────────────────────────────────────────── */
+        .results-container {
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 40px 48px 80px;
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 48px;
+        }
+
+        /* ─── Dashboard summary grid ─────────────────────────────────── */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 56px;
+        }
+
+        .grade-card {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 16px;
+            padding: 40px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .grade-letter {
+            font-size: 8rem;
+            font-weight: 800;
+            line-height: 1;
+            background: linear-gradient(135deg, #00C6FF, #0072FF);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 12px;
+        }
+
+        .grade-A {
+            background: linear-gradient(135deg, #00FF87, #60EFFF);
+            -webkit-background-clip: text;
+        }
+
+        .grade-B {
+            background: linear-gradient(135deg, #FAD961, #F76B1C);
+            -webkit-background-clip: text;
+        }
+
+        .grade-C {
+            background: linear-gradient(135deg, #F5515F, #A1051D);
+            -webkit-background-clip: text;
+        }
+
+        .grade-D {
+            background: linear-gradient(135deg, #240b36, #c31432);
+            -webkit-background-clip: text;
+        }
+
+        .site-metric {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 24px 20px;
+            text-align: center;
+        }
+
+        .metric-val {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .metric-label {
+            font-size: 0.8rem;
+            color: #8a8f98;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+        }
+
+        /* ─── Section layout ─────────────────────────────────────────── */
+        .report-section {
+            margin-bottom: 64px;
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #f1f5f9;
+            margin-bottom: 28px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        /* ─── Page cards grid ────────────────────────────────────────── */
+        .pages-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 20px;
+            margin-top: 4px;
+        }
+
+        .page-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 14px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+            transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .page-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.25);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
+        }
+
+        .page-card img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            object-position: top;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .page-info {
+            padding: 16px 18px 18px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .page-url {
+            font-size: 0.82rem;
+            font-family: 'JetBrains Mono', monospace;
+            word-break: break-all;
+            color: #e2e8f0;
+            line-height: 1.4;
+        }
+
+        .page-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            margin-top: auto;
+            padding-top: 10px;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .stat-sev {
+            color: #f43f5e;
+            font-weight: 600;
+        }
+
+        .stat-use {
+            color: #10b981;
+            font-weight: 600;
+        }
+
+        .worst-badge {
+            display: inline-block;
+            background: rgba(244, 63, 94, 0.15);
+            color: #f43f5e;
+            border: 1px solid rgba(244, 63, 94, 0.3);
+            padding: 3px 9px;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }
+
+        /* ─── Grade legend ────────────────────────────────────────── */
+        .grade-legend {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 56px;
+        }
+
+        .grade-legend-title {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #64748b;
+            margin-bottom: 16px;
+        }
+
+        .grade-legend-bar {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .grade-tier {
+            flex: 1;
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid transparent;
+            transition: transform 0.15s;
+        }
+
+        .grade-tier:hover {
+            transform: translateY(-2px);
+        }
+
+        .grade-tier-A {
+            background: linear-gradient(135deg, rgba(0, 255, 135, 0.08), rgba(96, 239, 255, 0.08));
+            border-color: rgba(0, 255, 135, 0.2);
+        }
+
+        .grade-tier-B {
+            background: linear-gradient(135deg, rgba(250, 217, 97, 0.08), rgba(247, 107, 28, 0.08));
+            border-color: rgba(250, 217, 97, 0.2);
+        }
+
+        .grade-tier-C {
+            background: linear-gradient(135deg, rgba(245, 81, 95, 0.08), rgba(161, 5, 29, 0.08));
+            border-color: rgba(245, 81, 95, 0.2);
+        }
+
+        .grade-tier-D {
+            background: linear-gradient(135deg, rgba(36, 11, 54, 0.4), rgba(195, 20, 50, 0.15));
+            border-color: rgba(195, 20, 50, 0.2);
+        }
+
+        .grade-tier-letter {
+            font-size: 1.8rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .grade-tier-A .grade-tier-letter {
+            color: #00FF87;
+        }
+
+        .grade-tier-B .grade-tier-letter {
+            color: #FAD961;
+        }
+
+        .grade-tier-C .grade-tier-letter {
+            color: #F5515F;
+        }
+
+        .grade-tier-D .grade-tier-letter {
+            color: #c31432;
+        }
+
+        .grade-tier-range {
+            font-size: 0.78rem;
+            font-family: 'JetBrains Mono', monospace;
+            color: #94a3b8;
+        }
+
+        .grade-tier-label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #64748b;
+            text-align: center;
+        }
+
+        .grade-tier-best {
+            font-size: 0.65rem;
+            background: rgba(0, 255, 135, 0.15);
+            color: #00FF87;
+            border: 1px solid rgba(0, 255, 135, 0.3);
+            border-radius: 4px;
+            padding: 2px 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 700;
+        }
+
+        .grade-legend-formula {
+            margin-top: 14px;
+            font-size: 0.8rem;
+            color: #64748b;
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 12px;
+        }
+
+        .grade-legend-formula code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.78rem;
+            color: #94a3b8;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body class="results-page">
+
+    <header class="site-header">
+        <a href="/v2" class="logo" style="text-decoration:none;">
+            <span class="logo-icon" aria-hidden="true">⬡</span>
+            <span class="logo-text">UX<span class="logo-accent">Lens</span> V2</span>
+        </a>
+        <nav class="header-nav">
+            <a href="/" class="btn-secondary" style="margin-right: 15px;">Back to V1</a>
+            <span class="nav-badge">Multi-Page BFS Analysis</span>
+        </nav>
+    </header>
+
+    <main class="results-container">
+        <div class="results-header">
+            <h1 class="results-title">Website UX Audit</h1>
+            <a href="{{ job.base_url }}" target="_blank" class="results-url"
+                style="justify-content: center; font-size: 1.1rem;">
+                {{ job.base_url }}
+            </a>
+            <p style="color: #94a3b8; margin-top: 10px;">Analyzed {{ job.overall_metrics.pages_analyzed }} pages.</p>
+        </div>
+
+        <div class="dashboard-grid">
+            <!-- Grade Section -->
+            <div class="grade-card">
+                <div class="grade-letter grade-{{ job.overall_metrics.grade }}">{{ job.overall_metrics.grade }}</div>
+                <h3 style="color: #e2e8f0; font-size: 1.25rem;">Overall Site Grade</h3>
+                <p style="color: #94a3b8; text-align: center; margin-top: 10px; font-size: 0.9rem;">
+                    Derived from the hybrid CNN + XGBoost severity risk score,
+                    inverted and normalised to [0, 1]. Higher = better UX.
+                </p>
+            </div>
+
+            <!-- Quick Metrics Grid -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                <div class="site-metric">
+                    <div class="metric-val" style="color: #10b981;">{{ "%.4f"|format(job.overall_metrics.final_score) }}
+                    </div>
+                    <div class="metric-label">Final Score <span style="font-size:0.65rem; opacity:0.6;">(higher =
+                            better)</span></div>
+                </div>
+                <div class="site-metric">
+                    <div class="metric-val" style="color: #f43f5e;">{{ "%.4f"|format(job.overall_metrics.mean_severity)
+                        }}</div>
+                    <div class="metric-label">Mean Severity <span style="font-size:0.65rem; opacity:0.6;">(lower =
+                            better)</span></div>
+                </div>
+                <div class="site-metric">
+                    <div class="metric-val" style="color: #f59e0b;">{{
+                        "%.4f"|format(job.overall_metrics.severity_variance) }}</div>
+                    <div class="metric-label">Severity Variance <span style="font-size:0.65rem; opacity:0.6;">(lower =
+                            better)</span></div>
+                </div>
+                <div class="site-metric">
+                    <div class="metric-val" style="color: #38bdf8;">{{ "%.4f"|format(job.overall_metrics.mean_usability)
+                        }}</div>
+                    <div class="metric-label">Mean Usability <span style="font-size:0.65rem; opacity:0.6;">(info
+                            only)</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grade Legend -->
+        <div class="grade-legend">
+            <div class="grade-legend-title">Grading Scale — Severity-Based Scoring</div>
+            <div class="grade-legend-bar">
+                <div class="grade-tier grade-tier-A">
+                    <span class="grade-tier-letter">A</span>
+                    <span class="grade-tier-range">≥ 0.75</span>
+                    <span class="grade-tier-label">Excellent</span>
+                    <span class="grade-tier-best">★ Best</span>
+                </div>
+                <div class="grade-tier grade-tier-B">
+                    <span class="grade-tier-letter">B</span>
+                    <span class="grade-tier-range">≥ 0.55</span>
+                    <span class="grade-tier-label">Good</span>
+                </div>
+                <div class="grade-tier grade-tier-C">
+                    <span class="grade-tier-letter">C</span>
+                    <span class="grade-tier-range">≥ 0.35</span>
+                    <span class="grade-tier-label">Needs Work</span>
+                </div>
+                <div class="grade-tier grade-tier-D">
+                    <span class="grade-tier-letter">D</span>
+                    <span class="grade-tier-range">&lt; 0.35</span>
+                    <span class="grade-tier-label">Critical</span>
+                </div>
+            </div>
+            <div class="grade-legend-formula">
+                Formula: <code>website_risk = μ(severity) + σ(severity)</code>
+                &nbsp;→&nbsp;
+                <code>Final Score = 1 / (1 + website_risk)</code>
+                &nbsp;·&nbsp; Score ∈ (0, 1] &nbsp;·&nbsp; Lower risk → higher score → better grade
+            </div>
+        </div>
+
+        <!-- AI Global Recommendations -->
+        <section class="report-section" style="margin-bottom: 50px;">
+            <h2 class="section-title">Site-Wide AI Strategy Plan</h2>
+            {% if job.recommendations %}
+            <ol class="recs-list" style="margin-top: 24px;">
+                {% for rec in job.recommendations %}
+                <li class="rec-item priority-{{ rec.priority }}">
+                    <div class="rec-header">
+                        <span class="rec-priority-badge p{{ rec.priority }}">
+                            {% if rec.priority == 1 %}🔴 Critical{% elif rec.priority == 2 %}🟡 Important{% else %}🟢
+                            Minor{% endif %}
+                        </span>
+                        <span class="rec-type">{{ rec.issue_type }}</span>
+                    </div>
+                    <div class="rec-fix">
+                        <span class="rec-fix-label">FIX</span>
+                        <p>{{ rec.fix }}</p>
+                    </div>
+                    <div class="rec-explanation">
+                        <span class="rec-exp-label">WHY IT MATTERS</span>
+                        <p>{{ rec.explanation }}</p>
+                    </div>
+                </li>
+                {% endfor %}
+            </ol>
+            {% else %}
+            <p style="color: #94a3b8;">No recommendations generated.</p>
+            {% endif %}
+        </section>
+
+        <!-- Worst Pages Carousel/Grid (Wall of Shame) -->
+        <section class="report-section" style="margin-bottom: 50px;">
+            <h2 class="section-title" style="color: #f43f5e;">Critical Pages (Highest Severity)</h2>
+            <div class="pages-grid">
+                {% for page in job.worst_performing_pages[:3] %}
+                {% set page_idx = namespace(val=-1) %}
+                {% for p in job.pages %}{% if p.url == page.url %}{% set page_idx.val = loop.index0 %}{% endif %}{%
+                endfor %}
+                <a href="/v2/result/{{ job.job_id }}/page/{{ page_idx.val }}" target="_blank" class="page-card"
+                    style="border-color: rgba(244, 63, 94, 0.3); text-decoration: none;">
+                    <img src="{{ page.assets.screenshot_url }}" alt="Screenshot of {{ page.url }}">
+                    <div class="page-info">
+                        <div class="worst-badge">High Severity</div>
+                        <div class="page-url">{{ page.url }}</div>
+                        <div class="page-stats">
+                            <span class="stat-sev">Sev: {{ "%.2f"|format(page.metrics.severity) }}</span>
+                            <span class="stat-use">Usability: {{ "%.2f"|format(page.metrics.usability_score) }}</span>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- All Analyzed Pages -->
+        <section class="report-section">
+            <h2 class="section-title">All Analyzed Pages</h2>
+            <div class="pages-grid">
+                {% for page in job.pages %}
+                <a href="/v2/result/{{ job.job_id }}/page/{{ loop.index0 }}" target="_blank" class="page-card"
+                    style="text-decoration: none;">
+                    <img src="{{ page.assets.screenshot_url }}" alt="Screenshot of {{ page.url }}" loading="lazy">
+                    <div class="page-info">
+                        <div class="page-url">{{ page.url }}</div>
+                        <div style="font-size: 0.75rem; color: #64748b; margin-bottom: 12px;">Depth: {{ page.depth }}
+                        </div>
+                        <div class="page-stats">
+                            <span style="color: #cbd5e1;">Sev: {{ "%.2f"|format(page.metrics.severity) }}</span>
+                            <span style="color: #cbd5e1;">Usability: {{ "%.2f"|format(page.metrics.usability_score)
+                                }}</span>
+                        </div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <span>UXLens V2 &copy; 2026 &mdash; Website Evaluation Dashboard</span>
+    </footer>
+
+</body>
+
+</html>

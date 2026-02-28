@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UX Lens V2 — Multi-Page Usability Auditor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+
+<body class="home-page">
+
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="orb orb-1" aria-hidden="true"></div>
+  <div class="orb orb-2" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <div class="logo">
+      <span class="logo-icon" aria-hidden="true">⬡</span>
+      <span class="logo-text">UX<span class="logo-accent">Lens</span> V2</span>
+    </div>
+    <nav class="header-nav">
+      <a href="/" style="color: white; margin-right: 15px; text-decoration: none;">Single Page (V1)</a>
+      <span class="nav-badge">Multi-Page BFS</span>
+    </nav>
+  </header>
+
+  <main class="hero-section">
+    <div class="hero-content">
+      <div class="hero-badge">
+        <span class="badge-dot" aria-hidden="true"></span>
+        V2 Crawler · Site-Wide UX
+      </div>
+
+      <h1 class="hero-title">
+        Analyze Entire Websites<br />
+        <span class="gradient-text">with AI-Driven BFS</span>
+      </h1>
+
+      <p class="hero-subtitle">
+        Enter a homepage URL. Our V2 system crawls up to 15 internal pages, aggregating metrics to grade the site's
+        overall user experience and consistency.
+      </p>
+
+      <form id="v2-analyze-form" class="url-form" onsubmit="startJob(event)">
+        <div class="input-wrapper" style="margin-bottom: 10px;">
+          <span class="input-icon" aria-hidden="true">🌐</span>
+          <input id="url-input" type="text" name="url" class="url-input" placeholder="https://example.com" required />
+          <button id="analyze-btn" type="submit" class="analyze-btn">
+            <span class="btn-text">Crawl Site</span>
+            <span class="btn-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+
+        <div
+          style="display: flex; gap: 15px; justify-content: center; align-items: center; width: 100%; margin-top: 20px;">
+          <label style="color: rgba(255,255,255,0.8); font-size: 0.9em;">
+            Max Pages:
+            <input type="number" id="max-pages" name="max_pages" value="10" min="2" max="25"
+              style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 5px; border-radius: 4px; width: 60px;" />
+          </label>
+          <label style="color: rgba(255,255,255,0.8); font-size: 0.9em;">
+            Max Depth:
+            <input type="number" id="max-depth" name="max_depth" value="2" min="1" max="5"
+              style="background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2); color: white; padding: 5px; border-radius: 4px; width: 60px;" />
+          </label>
+        </div>
+
+        <!-- Loading / Polling indicator -->
+        <div id="loading-overlay" class="loading-overlay hidden" aria-live="polite">
+          <div class="loading-spinner" aria-hidden="true"></div>
+          <div class="loading-steps">
+            <p id="loading-msg" class="loading-msg">Initializing...</p>
+            <div class="loading-progress">
+              <div id="loading-bar" class="loading-bar" style="width: 0%;"></div>
+            </div>
+            <p id="loading-stats" style="color: #999; margin-top: 10px; font-size: 0.85rem;">Pages: 0 / 10</p>
+          </div>
+        </div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    async function startJob(e) {
+      e.preventDefault();
+      const url = document.getElementById('url-input').value;
+      const maxPages = document.getElementById('max-pages').value;
+      const maxDepth = document.getElementById('max-depth').value;
+
+      const overlay = document.getElementById('loading-overlay');
+      const msg = document.getElementById('loading-msg');
+      const bar = document.getElementById('loading-bar');
+      const stats = document.getElementById('loading-stats');
+
+      overlay.classList.remove('hidden');
+      msg.textContent = "Starting Background Job...";
+
+      const formData = new FormData();
+      formData.append("url", url);
+      formData.append("max_pages", maxPages);
+      formData.append("max_depth", maxDepth);
+
+      try {
+        const res = await fetch("/api/v2/analyze", {
+          method: "POST",
+          body: formData
+        });
+        const data = await res.json();
+        if (data.job_id) {
+          msg.textContent = "Job Started. Fetching status...";
+          pollStatus(data.job_id, maxPages);
+        } else {
+          msg.textContent = "Failed to start job.";
+        }
+      } catch (err) {
+        msg.textContent = "Error: " + err;
+      }
+    }
+
+    async function pollStatus(jobId, maxPages) {
+      const msg = document.getElementById('loading-msg');
+      const bar = document.getElementById('loading-bar');
+      const stats = document.getElementById('loading-stats');
+
+      try {
+        const res = await fetch(`/api/v2/status/${jobId}`);
+        const data = await res.json();
+
+        if (data.status === "completed") {
+          window.location.href = `/v2/result/${jobId}`;
+          return;
+        } else if (data.status === "failed") {
+          msg.textContent = "Crawl failed: " + data.error;
+          return;
+        }
+
+        // update UI
+        msg.textContent = data.progress.message;
+        const done = data.progress.pages_done;
+        const target = data.progress.total_target;
+        const pct = Math.min(100, Math.round((done / target) * 100));
+        bar.style.width = pct + "%";
+        stats.textContent = `Pages: ${done} / ${target}`;
+
+        setTimeout(() => pollStatus(jobId, maxPages), 2000);
+
+      } catch (e) {
+        console.error(e);
+        setTimeout(() => pollStatus(jobId, maxPages), 3000);
+      }
+    }
+  </script>
+</body>
+
+</html>

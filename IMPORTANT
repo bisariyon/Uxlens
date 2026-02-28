@@ -1,0 +1,9 @@
+Currently v1 is deployed on Render
+
+Now the xgb_dom.json was giving same result maybe due to overfitting
+
+So a retrain_xgb.py was created and run on local machine
+
+Now the xgb_dom.json was updated
+
+So next time when deploying the v2 remember to save new xgb_dom.json to google drive and updating the new download link in Dickerfile
