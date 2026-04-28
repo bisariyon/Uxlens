@@ -196,7 +196,7 @@ async def admin_retrain_xgb(request: Request):
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="index.html")
 
 
 @app.post("/analyze", response_class=HTMLResponse)
@@ -272,8 +272,9 @@ async def analyze(request: Request, url: str = Form(...)):
         severity_label = "LOW"
 
     return templates.TemplateResponse(
-        "result.html",
-        {
+        request=request,
+        name="result.html",
+        context={
             "request": request,
             "url": url,
             "page_title": page_title,
@@ -310,7 +311,7 @@ async def download_report(session_id: str):
 @app.get("/v2", response_class=HTMLResponse)
 async def v2_home(request: Request):
     """Serve the multi-page crawler start UI."""
-    return templates.TemplateResponse("v2_index.html", {"request": request})
+    return templates.TemplateResponse(request=request, name="v2_index.html")
 
 @app.post("/api/v2/analyze")
 async def start_v2_analysis(url: str = Form(...), max_pages: int = Form(10), max_depth: int = Form(2)):
@@ -336,7 +337,7 @@ async def v2_result(request: Request, job_id: str):
     job = get_job(job_id)
     if not job:
         return Response("Job not found", status_code=404)
-    return templates.TemplateResponse("v2_result.html", {"request": request, "job": job})
+    return templates.TemplateResponse(request=request, name="v2_result.html", context={"request": request, "job": job})
 
 @app.get("/v2/result/{job_id}/page/{page_index}", response_class=HTMLResponse)
 async def v2_page_detail(request: Request, job_id: str, page_index: int):
@@ -372,7 +373,7 @@ async def v2_page_detail(request: Request, job_id: str, page_index: int):
     else:
         severity_class, severity_label = "low", "LOW"
 
-    return templates.TemplateResponse("v2_page_detail.html", {
+    return templates.TemplateResponse(request=request, name="v2_page_detail.html", context={
         "request": request,
         "job_id": job_id,
         "page": page,
