@@ -7,14 +7,18 @@ Run with:
 
 from __future__ import annotations
 
+import base64
 import json
 import logging
 import os
+import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, Form, Request
+from fastapi import FastAPI, Form, Request, Body
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -47,6 +51,14 @@ async def lifespan(app: FastAPI):
 
 # ─── App ─────────────────────────────────────────────────────────────────────
 app = FastAPI(title="ML UX Evaluation System", version="1.0.0", lifespan=lifespan)
+
+# ─── CORS — required for Chrome extension (chrome-extension:// origin) ───────
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["*"],
+)
 
 # Static files (screenshots, CSS, JS, Captures)
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
@@ -304,6 +316,102 @@ async def download_report(session_id: str):
         media_type="text/markdown",
         headers={"Content-Disposition": f'attachment; filename="{session_id}_report.md"'},
     )
+
+
+# ─── Chrome Extension API ─────────────────────────────────────────────────────
+
+@app.post("/api/analyze")
+async def api_analyze(payload: dict = Body(...)):
+    """
+    JSON endpoint for the Chrome extension.
+
+    Accepts:
+        screenshot_b64 : base64-encoded PNG/JPEG (with or without data URI prefix)
+        dom_json       : DOM feature object extracted by the extension content script
+        url            : the page URL (for display / LLM context only)
+        page_title     : the page <title>
+
+    Returns JSON with metrics, recommendations, severity, and screenshot_url.
+    """
+    url        = payload.get("url", "unknown")
+    page_title = payload.get("page_title", "")
+    dom_json   = payload.get("dom_json", {})
+    raw_b64    = payload.get("screenshot_b64", "")
+
+    # Strip data URI prefix if present (e.g. "data:image/jpeg;base64,")
+    if "," in raw_b64:
+        raw_b64 = raw_b64.split(",", 1)[1]
+
+    session_id   = datetime.now().strftime("%Y%m%d-%H%M%S") + "_" + uuid.uuid4().hex[:6]
+    img_filename = f"{session_id}.jpg"
+    img_path     = str(Path("app/static/screenshots") / img_filename)
+    dom_filename = f"{session_id}_dom.json"
+    dom_path     = str(Path("data/captures") / dom_filename)
+
+    # Ensure directories exist
+    Path("app/static/screenshots").mkdir(parents=True, exist_ok=True)
+    Path("data/captures").mkdir(parents=True, exist_ok=True)
+
+    # Decode and save screenshot
+    img_bytes = base64.b64decode(raw_b64)
+    with open(img_path, "wb") as f:
+        f.write(img_bytes)
+
+    # Save DOM JSON
+    with open(dom_path, "w", encoding="utf-8") as f:
+        json.dump(dom_json, f, indent=2, ensure_ascii=False)
+
+    # ── Inference ────────────────────────────────────────────────────────────
+    metrics = {"prob_issue": 0.0, "usability_score": 0.0, "severity": 0.0}
+    recommendations = []
+    report_md = ""
+    error_msg = None
+
+    try:
+        metrics = inference_service.run_inference(img_path, dom_path)
+        metrics["url"] = url
+    except Exception as exc:
+        logger.exception("Inference failed: %s", exc)
+        error_msg = str(exc)
+
+    try:
+        recommendations = generate_recommendations(metrics, dom_json)
+    except Exception as exc:
+        logger.exception("Recommendations failed: %s", exc)
+
+    try:
+        _, report_md = generate_markdown_report(
+            url=url,
+            page_title=page_title,
+            metrics=metrics,
+            recommendations=recommendations,
+            session_id=session_id,
+        )
+    except Exception as exc:
+        logger.exception("Report generation failed: %s", exc)
+
+    # Severity classification
+    severity_val = metrics.get("severity", 0)
+    if severity_val > 2.0:
+        severity_class, severity_label = "high", "HIGH"
+    elif severity_val > 0.8:
+        severity_class, severity_label = "medium", "MEDIUM"
+    else:
+        severity_class, severity_label = "low", "LOW"
+
+    return {
+        "session_id":      session_id,
+        "url":             url,
+        "page_title":      page_title,
+        "metrics":         metrics,
+        "recommendations": recommendations,
+        "severity_class":  severity_class,
+        "severity_label":  severity_label,
+        "screenshot_url":  f"/static/screenshots/{img_filename}",
+        "report_md":       report_md,
+        "error":           error_msg,
+        "dom_json":        dom_json,   # returned so extension result page can show DOM stats
+    }
 
 
 # ─── V2 Endpoints (Multi-Page Crawl) ─────────────────────────────────────────

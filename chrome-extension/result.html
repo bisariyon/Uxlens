@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UXLens — Report</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #080d1a;
+      --surface: #0f1729;
+      --card:    #111827;
+      --border:  #1e2d50;
+      --text:    #e2e8f0;
+      --muted:   #64748b;
+      --accent:  #4f8ef7;
+      --violet:  #a855f7;
+      --green:   #10b981;
+      --yellow:  #f59e0b;
+      --red:     #ef4444;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", sans-serif;
+      min-height: 100vh;
+      padding-bottom: 60px;
+    }
+
+    /* ── Top bar ── */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 28px;
+      background: rgba(8,13,26,0.9);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .topbar-logo { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+    .topbar-logo span { background: linear-gradient(90deg, var(--accent), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .topbar-url { font-size: 12px; color: var(--muted); max-width: 500px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .btn-download {
+      display: flex; align-items: center; gap: 7px;
+      padding: 8px 16px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .btn-download:hover { border-color: var(--accent); background: rgba(79,142,247,0.08); }
+
+    /* ── Main layout ── */
+    .main { max-width: 1100px; margin: 0 auto; padding: 36px 28px 0; }
+
+    /* ── Severity banner ── */
+    .severity-banner {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 18px 24px;
+      border-radius: 14px;
+      margin-bottom: 30px;
+      border: 1px solid;
+    }
+    .severity-banner.high   { background: rgba(239,68,68,0.08);  border-color: rgba(239,68,68,0.3);  }
+    .severity-banner.medium { background: rgba(245,158,11,0.08); border-color: rgba(245,158,11,0.3); }
+    .severity-banner.low    { background: rgba(16,185,129,0.08); border-color: rgba(16,185,129,0.3); }
+    .sev-icon { font-size: 32px; }
+    .sev-info h2 { font-size: 20px; font-weight: 800; }
+    .sev-info h2.high   { color: var(--red);    }
+    .sev-info h2.medium { color: var(--yellow); }
+    .sev-info h2.low    { color: var(--green);  }
+    .sev-info p { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ── Grid ── */
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 28px; }
+    @media (max-width: 700px) { .grid { grid-template-columns: 1fr; } }
+
+    /* ── Panels ── */
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .panel-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-body { padding: 18px; }
+
+    /* ── Metrics ── */
+    .metric-item { margin-bottom: 16px; }
+    .metric-item:last-child { margin-bottom: 0; }
+    .metric-row-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+    .metric-name { font-size: 13px; font-weight: 500; }
+    .metric-value { font-size: 20px; font-weight: 800; }
+    .metric-value.prob  { color: var(--accent); }
+    .metric-value.score { color: var(--violet); }
+    .metric-value.sev   { color: var(--yellow); }
+    .bar-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 3px; transition: width 1.2s cubic-bezier(0.22,1,0.36,1); width: 0; }
+    .bar-fill.prob  { background: linear-gradient(90deg, var(--accent), #60a5fa); }
+    .bar-fill.score { background: linear-gradient(90deg, var(--violet), #c084fc); }
+    .bar-fill.sev   { background: linear-gradient(90deg, var(--yellow), #fb923c); }
+
+    /* ── Screenshot ── */
+    .screenshot-wrap { position: relative; border-radius: 10px; overflow: hidden; background: #000; max-height: 420px; display: flex; align-items: flex-start; justify-content: center; }
+    .screenshot-wrap img { width: 100%; object-fit: cover; display: block; }
+    .no-screenshot { display: flex; align-items: center; justify-content: center; height: 200px; color: var(--muted); font-size: 13px; }
+
+    /* ── Recommendations ── */
+    .recs-panel { margin-bottom: 28px; }
+    .rec-item {
+      display: flex;
+      gap: 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .rec-item:last-child { border-bottom: none; }
+    .rec-item:hover { background: rgba(255,255,255,0.02); }
+    .priority-badge {
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .priority-1 { background: rgba(239,68,68,0.2); color: var(--red); }
+    .priority-2 { background: rgba(245,158,11,0.2); color: var(--yellow); }
+    .priority-3 { background: rgba(16,185,129,0.2); color: var(--green); }
+    .rec-content {}
+    .rec-type { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: var(--muted); margin-bottom: 3px; }
+    .rec-fix { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+    .rec-why { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    /* ── DOM stats ── */
+    .dom-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .dom-stat { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px; text-align: center; }
+    .dom-stat-val { font-size: 20px; font-weight: 700; color: var(--accent); }
+    .dom-stat-lbl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+
+    /* ── Loading overlay ── */
+    #loadOverlay { position: fixed; inset: 0; background: var(--bg); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 999; }
+    .spinner-lg { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loadOverlay p { color: var(--muted); font-size: 14px; }
+
+    /* ── Error overlay ── */
+    #errorOverlay { position: fixed; inset: 0; background: var(--bg); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 14px; z-index: 999; padding: 40px; text-align: center; }
+    #errorOverlay h2 { font-size: 20px; color: var(--red); }
+    #errorOverlay p { color: var(--muted); font-size: 14px; max-width: 460px; line-height: 1.6; }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay (shown until data is ready) -->
+<div id="loadOverlay">
+  <div class="spinner-lg"></div>
+  <p>Loading report…</p>
+</div>
+
+<!-- Error overlay -->
+<div id="errorOverlay">
+  <h2>No Report Found</h2>
+  <p id="errorOverlayMsg">No analysis result found. Please run an analysis from the UXLens extension popup first.</p>
+</div>
+
+<!-- Top bar -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-logo"><span>UX</span>Lens Report</div>
+    <div class="topbar-url" id="topbarUrl">—</div>
+  </div>
+  <button class="btn-download" id="downloadBtn">
+    <svg width="14" height="14" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+    Download Report
+  </button>
+</div>
+
+<div class="main" id="mainContent" style="display:none">
+
+  <!-- Severity banner -->
+  <div class="severity-banner" id="severityBanner">
+    <div class="sev-icon" id="sevIcon">—</div>
+    <div class="sev-info">
+      <h2 id="sevTitle">—</h2>
+      <p id="sevSub">—</p>
+    </div>
+  </div>
+
+  <!-- Metrics + Screenshot -->
+  <div class="grid">
+    <div class="panel">
+      <div class="panel-header">📊 ML Metrics</div>
+      <div class="panel-body">
+        <div class="metric-item">
+          <div class="metric-row-top">
+            <span class="metric-name">Issue Probability</span>
+            <span class="metric-value prob" id="mProb">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill prob" id="barProb"></div></div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-row-top">
+            <span class="metric-name">Usability Score</span>
+            <span class="metric-value score" id="mScore">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill score" id="barScore"></div></div>
+        </div>
+        <div class="metric-item">
+          <div class="metric-row-top">
+            <span class="metric-name">Severity Index</span>
+            <span class="metric-value sev" id="mSeverity">—</span>
+          </div>
+          <div class="bar-track"><div class="bar-fill sev" id="barSev"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-header">📸 Page Screenshot</div>
+      <div class="panel-body" style="padding:0">
+        <div class="screenshot-wrap">
+          <img id="screenshotImg" src="" alt="Page screenshot" style="display:none" />
+          <div class="no-screenshot" id="noScreenshot">Screenshot not available</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recommendations -->
+  <div class="panel recs-panel">
+    <div class="panel-header">💡 UX Recommendations</div>
+    <div id="recsList"></div>
+  </div>
+
+  <!-- DOM Stats -->
+  <div class="panel">
+    <div class="panel-header">🔍 DOM Structure</div>
+    <div class="panel-body">
+      <div class="dom-grid" id="domGrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script src="result.js"></script>
+</body>
+</html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UXLens</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #080d1a;
+      --surface:  #0f1729;
+      --border:   #1e2d50;
+      --text:     #e2e8f0;
+      --muted:    #64748b;
+      --accent:   #4f8ef7;
+      --violet:   #a855f7;
+      --green:    #10b981;
+      --yellow:   #f59e0b;
+      --red:      #ef4444;
+      --radius:   10px;
+    }
+
+    body {
+      width: 340px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Inter", sans-serif;
+      font-size: 13px;
+      overflow-x: hidden;
+    }
+
+    /* ── Header ── */
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(135deg, #0d1b3e 0%, #100a2e 100%);
+    }
+    .header img { width: 28px; height: 28px; border-radius: 6px; }
+    .header-text h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.3px; }
+    .header-text h1 span { background: linear-gradient(90deg, var(--accent), var(--violet)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .header-text p { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+    /* ── Main content ── */
+    .content { padding: 14px 16px; }
+
+    /* ── Advanced toggle ── */
+    .advanced-toggle {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--muted);
+      cursor: pointer;
+      margin-bottom: 10px;
+      user-select: none;
+      width: fit-content;
+    }
+    .advanced-toggle:hover { color: var(--text); }
+    .chevron { transition: transform 0.2s; display: inline-block; }
+    .chevron.open { transform: rotate(90deg); }
+    #advancedPanel { display: none; margin-bottom: 10px; }
+    #advancedPanel.open { display: block; }
+    .backend-input {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 10px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .backend-input:focus { border-color: var(--accent); }
+
+    /* ── Analyze button ── */
+    #analyzeBtn {
+      width: 100%;
+      padding: 11px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--violet) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      letter-spacing: 0.2px;
+      transition: opacity 0.2s, transform 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    #analyzeBtn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    #analyzeBtn:active:not(:disabled) { transform: translateY(0); }
+    #analyzeBtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* ── Loading state ── */
+    #loadingState { display: none; margin-top: 14px; }
+    .progress-steps { display: flex; flex-direction: column; gap: 6px; }
+    .step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+      opacity: 0.4;
+    }
+    .step.active { opacity: 1; border-color: var(--accent); background: rgba(79,142,247,0.08); }
+    .step.done { opacity: 1; border-color: var(--green); background: rgba(16,185,129,0.07); }
+    .step-icon { width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; flex-shrink: 0; }
+    .step.active .step-icon { background: var(--accent); animation: pulse 1.2s infinite; }
+    .step.done .step-icon { background: var(--green); }
+    .step-label { font-size: 12px; font-weight: 500; }
+    .step-sub { font-size: 10px; color: var(--muted); margin-top: 1px; }
+
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(79,142,247,0.4); }
+      50% { box-shadow: 0 0 0 6px rgba(79,142,247,0); }
+    }
+
+    /* ── Spinner ── */
+    .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Result summary ── */
+    #resultState { display: none; margin-top: 14px; }
+    .severity-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .severity-badge.high { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid rgba(239,68,68,0.3); }
+    .severity-badge.medium { background: rgba(245,158,11,0.15); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+    .severity-badge.low { background: rgba(16,185,129,0.15); color: var(--green); border: 1px solid rgba(16,185,129,0.3); }
+
+    .metric-row { display: flex; gap: 6px; margin-bottom: 10px; }
+    .metric-card {
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+    .metric-val { font-size: 16px; font-weight: 700; color: var(--accent); }
+    .metric-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+    .page-info { font-size: 11px; color: var(--muted); margin-bottom: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    #viewReportBtn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: var(--radius);
+      background: linear-gradient(135deg, var(--accent) 0%, var(--violet) 100%);
+      color: #fff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    #viewReportBtn:hover { opacity: 0.88; }
+
+    /* ── Error state ── */
+    #errorState { display: none; margin-top: 14px; }
+    .error-box {
+      background: rgba(239,68,68,0.1);
+      border: 1px solid rgba(239,68,68,0.3);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #fca5a5;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .retry-btn {
+      margin-top: 10px;
+      width: 100%;
+      padding: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .retry-btn:hover { border-color: var(--accent); }
+
+    /* ── Footer ── */
+    .footer { padding: 8px 16px 12px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .footer span { font-size: 10px; color: var(--muted); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); display: inline-block; margin-right: 4px; }
+    .dot.offline { background: var(--red); }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <img src="icons/icon48.png" alt="UXLens" />
+  <div class="header-text">
+    <h1><span>UX</span>Lens</h1>
+    <p>ML-powered UX evaluation</p>
+  </div>
+</div>
+
+<div class="content">
+
+  <!-- Advanced (backend URL) -->
+  <div class="advanced-toggle" id="advancedToggle">
+    <span class="chevron" id="chevron">›</span> Advanced
+  </div>
+  <div id="advancedPanel">
+    <div style="font-size:10px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:5px">Backend URL</div>
+    <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px">
+      <input id="backendUrl" class="backend-input" type="text" value="https://bisariyon-uxlens.hf.space" placeholder="https://bisariyon-uxlens.hf.space" />
+    </div>
+  </div>
+
+  <!-- Analyze button -->
+  <button id="analyzeBtn">
+    <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    Analyze This Page
+  </button>
+
+  <!-- Loading state -->
+  <div id="loadingState">
+    <div class="progress-steps">
+      <div class="step" id="step1">
+        <div class="step-icon">📸</div>
+        <div><div class="step-label">Capturing Screenshot</div><div class="step-sub" id="step1Sub">Scroll-stitching full page…</div></div>
+      </div>
+      <div class="step" id="step2">
+        <div class="step-icon">🔍</div>
+        <div><div class="step-label">Extracting DOM</div><div class="step-sub">Analysing page structure…</div></div>
+      </div>
+      <div class="step" id="step3">
+        <div class="step-icon">🧠</div>
+        <div><div class="step-label">ML Inference</div><div class="step-sub">CNN + XGBoost models…</div></div>
+      </div>
+      <div class="step" id="step4">
+        <div class="step-icon">✨</div>
+        <div><div class="step-label">Recommendations</div><div class="step-sub">Groq LLM analysis…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Result summary -->
+  <div id="resultState">
+    <div id="severityBadge" class="severity-badge">● HIGH</div>
+    <div class="page-info" id="pageInfo">—</div>
+    <div class="metric-row">
+      <div class="metric-card"><div class="metric-val" id="mProb">—</div><div class="metric-lbl">Issue Prob</div></div>
+      <div class="metric-card"><div class="metric-val" id="mScore">—</div><div class="metric-lbl">Usability</div></div>
+      <div class="metric-card"><div class="metric-val" id="mSeverity">—</div><div class="metric-lbl">Severity</div></div>
+    </div>
+    <button id="viewReportBtn">View Full Report →</button>
+  </div>
+
+  <!-- Error state -->
+  <div id="errorState">
+    <div class="error-box" id="errorMsg">An error occurred.</div>
+    <button class="retry-btn" id="retryBtn">↺ Try Again</button>
+  </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+  <span><span class="dot" id="statusDot"></span><span id="statusText">checking…</span></span>
+  <span>UXLens v1.0</span>
+</div>
+
+<script src="popup.js"></script>
+</body>
+</html>
