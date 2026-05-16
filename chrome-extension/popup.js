@@ -15,7 +15,7 @@ const statusDot     = document.getElementById("statusDot");
 const statusText    = document.getElementById("statusText");
 const step1Sub      = document.getElementById("step1Sub");
 
-const DEFAULT_BACKEND = "https://bisariyon-uxlens.hf.space";
+const DEFAULT_BACKEND = "https://shakya2301-uxlens.hf.space";
 
 const STEPS = ["step1", "step2", "step3", "step4"];
 
@@ -26,15 +26,27 @@ document.getElementById("advancedToggle").addEventListener("click", () => {
 });
 
 // ─── Persist backend URL ──────────────────────────────────────────────────────
+// If user previously saved a custom URL, restore it; otherwise leave empty
 chrome.storage.local.get("backendUrl", ({ backendUrl }) => {
-  backendInput.value = backendUrl || DEFAULT_BACKEND;
-  checkBackendHealth(backendInput.value);
+  if (backendUrl) backendInput.value = backendUrl;
+  checkBackendHealth(getBackendUrl());
 });
 
 backendInput.addEventListener("change", () => {
-  chrome.storage.local.set({ backendUrl: backendInput.value });
-  checkBackendHealth(backendInput.value);
+  const val = backendInput.value.trim();
+  if (val) {
+    chrome.storage.local.set({ backendUrl: val });
+  } else {
+    chrome.storage.local.remove("backendUrl");
+  }
+  checkBackendHealth(getBackendUrl());
 });
+
+// Helper: return the effective backend URL (input value or default)
+function getBackendUrl() {
+  const val = backendInput.value.trim().replace(/\/$/, "");
+  return val || DEFAULT_BACKEND;
+}
 
 // ─── Health check ─────────────────────────────────────────────────────────────
 async function checkBackendHealth(url) {
@@ -148,8 +160,7 @@ chrome.storage.session.get(["uxlensResult", "uxlensProgress"]).then(({ uxlensRes
 
 // ─── Analyze button ───────────────────────────────────────────────────────────
 analyzeBtn.addEventListener("click", async () => {
-  const backendUrl = backendInput.value.trim().replace(/\/$/, "");
-  chrome.storage.local.set({ backendUrl });
+  const backendUrl = getBackendUrl();
   await chrome.storage.session.remove(["uxlensResult", "uxlensProgress"]);
 
   showLoading();
